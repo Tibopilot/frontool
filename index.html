@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRONTOOL</title>
+
+  <!-- LOGO DANS L'ONGLET DE LA PAGE INTERNET (FAVICON) -->
+  <link rel="icon" type="image/png" href="file://sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/logo.png">
+
+  <!-- INTEGRATION LECTEUR PDF.JS (MOZILLA) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --timeline-yellow: #f59e0b;
+      --timeline-green: #22c55e;
+      --timeline-cyan: #38bdf8;
+      --mcdu-green: #00ff66;
+      --mcdu-amber: #ffb700;
+      --mcdu-cyan: #00f0ff;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 8rem 2rem 5rem 2rem; 
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* --- MENU LATÉRAL GAUCHE AVEC BOUTONS EXTENSIBLES AU HOVER --- */
+    #sidebarLeftDock {
+      position: fixed;
+      top: 340px;
+      left: 0;
+      z-index: 1002;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding-left: 0.5rem;
+    }
+
+    .dock-btn {
+      display: flex;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      color: var(--text);
+      text-decoration: none;
+      width: 46px;
+      height: 42px;
+      overflow: hidden;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(8px);
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, border-color 0.2s;
+      cursor: pointer;
+    }
+
+    .dock-btn:hover {
+      width: 200px;
+      background: rgba(37, 99, 235, 0.95);
+      border-color: #60a5fa;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+    }
+
+    .dock-icon {
+      font-size: 1.25rem;
+      min-width: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .dock-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      padding-right: 0.5rem;
+    }
+
+    .dock-btn:hover .dock-label {
+      opacity: 1;
+    }
+
+    /* --- WIDGET INFOS LOCALES FIXE EN HAUT À GAUCHE --- */
+    #infoWidget {
+      position: fixed;
+      top: 15px;
+      left: 1.5rem;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.75rem;
+      color: var(--text);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      backdrop-filter: blur(8px);
+      width: 230px;
+    }
+
+    #infoWidget .widget-title {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.1rem;
+    }
+
+    #infoWidget .info-line {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    #infoWidget .info-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    #infoWidget .info-value {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    #infoWidget .runway-value {
+      color: #ef4444;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .plane-select-control {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 0.7rem;
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .plane-select-control option {
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    /* --- CADRE VOYANT ÉTAT LFBO SOUS INFOS LOCALES --- */
+    #notamStatusWidget {
+      position: fixed;
+      top: 185px;
+      left: 1.5rem;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.75rem;
+      color: var(--text);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      backdrop-filter: blur(8px);
+      width: 230px;
+    }
+
+    #notamStatusWidget .widget-title {
+      font-size: 0.63rem;
+      font-weight: 800;
+      color: var(--mcdu-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .notam-light-container {
+      display: flex;
+      align-items: center;
+      gap: 0.54rem;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-led {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: #64748b;
+      box-shadow: inset 0 0 4px rgba(0,0,0,0.6);
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+
+    .status-led.green {
+      background-color: #22c55e;
+      box-shadow: 0 0 10px #22c55e, inset 0 0 2px #ffffff;
+    }
+
+    .status-led.orange {
+      background-color: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b, inset 0 0 2px #ffffff;
+    }
+
+    .status-led.red {
+      background-color: #ef4444;
+      box-shadow: 0 0 12px #ef4444, inset 0 0 2px #ffffff;
+      animation: blinkRed 1.2s infinite;
+    }
+
+    @keyframes blinkRed {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 8px #ef4444); }
+      50% { opacity: 0.35; filter: none; }
+    }
+
+    .notam-text-summary {
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .btn-notam-import {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.4rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .btn-notam-import:hover {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent-hover);
+    }
+
+    /* --- TIMELINE FIXE EN HAUT AVEC BARRE EN FONDU --- */
+    #timelineWrapper {
+      position: fixed;
+      top: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 70%;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 2.5rem 0 2rem 0;
+      backdrop-filter: blur(8px);
+    }
+
+    #timelineTrackTop {
+      position: relative;
+      width: 100%;
+      height: 6px; 
+      background: linear-gradient(to right, transparent 0%, var(--timeline-yellow) 4%, var(--timeline-yellow) 96%, transparent 100%);
+      border-radius: 3px;
+    }
+
+    #timelineRightActions {
+      position: fixed;
+      top: 22px;
+      right: 1.5rem;
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .btn-green-action {
+      background: rgba(34, 197, 94, 0.25);
+      color: #ffffff;
+      border: 1px solid rgba(34, 197, 94, 0.6);
+      padding: 0.5rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-green-action:hover {
+      background: rgba(34, 197, 94, 0.65);
+      border-color: #22c55e;
+      transform: translateY(-1px);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+    }
+
+    .timeline-marker-top {
+      position: absolute;
+      top: 50%;
+      width: 3px;
+      height: 14px;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+
+    .timeline-marker-top .label-fixed {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: var(--timeline-yellow);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: rgba(30, 41, 59, 0.95);
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--timeline-yellow);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .timeline-marker-top .label-bottom { top: 18px; }
+    .timeline-marker-top .label-top { bottom: 18px; }
+
+    .timeline-marker-top .label-fixed.active-reached {
+      background: var(--timeline-yellow) !important;
+      color: #0f172a !important;
+      transform: translateX(-50%) scale(1.15) !important;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.8);
+      z-index: 5;
+    }
+
+    .timeline-marker-top .label-fixed.checked {
+      background: var(--timeline-green) !important;
+      color: #0f172a !important;
+      border-color: var(--timeline-green) !important;
+      transform: translateX(-50%) scale(1) !important;
+    }
+
+    .timeline-marker-top .label-fixed.stat-cer-marker {
+      color: var(--timeline-cyan);
+      border-color: var(--timeline-cyan);
+      transform: translateX(-100%);
+      left: 0;
+    }
+
+    .timeline-marker-top .label-fixed.stat-cer-marker.active-reached {
+      transform: translateX(-100%) scale(1.15) !important;
+    }
+
+    .timeline-marker-top .label-fixed.stat-cer-marker.checked {
+      transform: translateX(-100%) scale(1) !important;
+    }
+
+    .check-box-icon {
+      font-size: 0.95rem;
+      font-weight: 900;
+      padding: 0 3px;
+      cursor: pointer;
+    }
+
+    .label-text-clickable {
+      cursor: pointer;
+    }
+
+    #nowIndicator {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      transition: left 1s linear;
+      display: none;
+    }
+
+    #nowIndicatorImg {
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
+      transition: transform 0.3s ease, width 0.3s ease, height 0.3s ease;
+    }
+
+    #nowIndicatorEmoji {
+      line-height: 1;
+      display: inline-block;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.8));
+    }
+
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      text-align: center;
+    }
+
+    /* TITRE FRONTOOL ET CONTENEUR IMAGE / TRAÎNÉE */
+    .title-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 3.8rem;
+      font-weight: 900;
+      font-family: 'Montserrat', 'Arial Black', system-ui, sans-serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 50%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+      filter: drop-shadow(0px 4px 12px rgba(59, 130, 246, 0.35));
+      padding-left: 0.18em;
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-img-container {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .title-img-container::before {
+      content: '';
+      position: absolute;
+      right: 55%; 
+      width: 140px; 
+      height: 12px; 
+      background: linear-gradient(to right, transparent 0%, rgba(147, 197, 253, 0.2) 20%, rgba(96, 165, 250, 0.75) 70%, rgba(255, 255, 255, 0.95) 100%);
+      border-radius: 6px;
+      filter: blur(1px) drop-shadow(0 0 8px rgba(59, 130, 246, 0.6));
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .title-custom-img {
+      height: 7rem;
+      width: auto;
+      object-fit: contain;
+      margin-left: -5rem;
+      filter: drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.4));
+      position: relative;
+      z-index: 2;
+    }
+
+    /* DISPOSITION EN 3 COLONNES CÔTE À CÔTE */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-compact {
+      padding: 1.25rem;
+    }
+
+    .link-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .action-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .action-btn-compact {
+      padding: 0.85rem 1.15rem;
+    }
+
+    .action-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    .action-btn::after {
+      content: '↗';
+      font-size: 1.1rem;
+      opacity: 0.6;
+    }
+
+    /* --- BOUTON D'URGENCE FIXE EN BAS À GAUCHE --- */
+    .btn-emergency {
+      position: fixed;
+      bottom: 20px;
+      left: 1.5rem;
+      z-index: 1001;
+      background: rgba(239, 68, 68, 0.85);
+      color: #ffffff;
+      border: 2px solid #ef4444;
+      padding: 0.65rem 1.15rem;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-emergency:hover {
+      background: #ef4444;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.8);
+      transform: translateY(-2px);
+    }
+
+    /* --- BLOC TÂCHES FIXE EN BAS À DROITE --- */
+    #tasksWidget {
+      position: fixed;
+      bottom: 20px;
+      right: 1.5rem;
+      width: 320px;
+      max-height: 540px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 1001;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+    }
+
+    #tasksWidget.minimized {
+      max-height: 48px;
+      overflow: hidden;
+      padding-bottom: 0.4rem;
+    }
+
+    #tasksWidget.minimized .btn-perm-notif,
+    #tasksWidget.minimized #tasksList {
+      display: none !important;
+    }
+
+    #tasksWidget .tasks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+
+    #tasksWidget.minimized .tasks-header {
+      border-bottom: none;
+    }
+
+    .tasks-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #tasksWidget .tasks-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-toggle-widget {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 4px;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-toggle-widget:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-add-task {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-add-task:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-perm-notif {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn-perm-notif:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: var(--text);
+    }
+
+    #tasksList {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      overflow-y: auto;
+      max-height: 400px;
+      padding-right: 2px;
+    }
+
+    .task-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    .task-card.completed {
+      opacity: 0.6;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .task-card-header {
+      padding: 0.45rem 0.65rem;
+      background: rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .task-card-header:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .task-card-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+
+    .task-card.completed .task-card-title {
+      text-decoration: line-through;
+      color: var(--timeline-green);
+    }
+
+    .btn-delete-task {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 0.9rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .btn-delete-task:hover {
+      color: #f87171;
+    }
+
+    .task-card-body {
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task-card.collapsed .task-card-body {
+      display: none;
+    }
+
+    .task-textarea {
+      width: 100%;
+      height: 65px;
+      background: #ffffff !important;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #0f172a !important;
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      font-weight: 500;
+    }
+
+    .task-options-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.4);
+      padding: 0.45rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .task-option-label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .task-option-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .task-reminder-datetime {
+      width: 100%;
+      padding: 0.3rem 0.4rem;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: #0f172a;
+      font-size: 0.75rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    /* --- ENCADRÉ METEO / TAF --- */
+    .mcdu-bezel {
+      background: #000000;
+      border: 3px solid #334155;
+      border-radius: 10px;
+      padding: 0.85rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.9), 0 4px 10px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .mcdu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--mcdu-cyan);
+      font-size: 0.75rem;
+      font-weight: 800;
+      border-bottom: 1px dashed #334155;
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.65rem;
+      letter-spacing: 0.05em;
+    }
+
+    .mcdu-section-title {
+      font-size: 0.68rem;
+      color: var(--mcdu-amber);
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      letter-spacing: 0.05em;
+    }
+
+    .mcdu-text-block {
+      color: var(--mcdu-green);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(0, 255, 102, 0.03);
+      padding: 0.5rem;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 255, 102, 0.1);
+      margin-bottom: 0.65rem;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .mcdu-controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .btn-icao-toggle {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: var(--mcdu-cyan);
+      font-family: 'Consolas', monospace;
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .btn-icao-toggle:hover {
+      background: #1e293b;
+      border-color: var(--mcdu-cyan);
+    }
+
+    .btn-icao-toggle.active {
+      background: var(--mcdu-cyan);
+      color: #000000;
+      border-color: var(--mcdu-cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+    }
+
+    .mcdu-actions {
+      display: flex;
+      gap: 0.4rem;
+      justify-content: flex-end;
+      margin-top: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-mcdu {
+      background: #1e293b;
+      color: var(--mcdu-cyan);
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 0.3rem 0.65rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-mcdu:hover {
+      background: var(--mcdu-cyan);
+      color: #000000;
+    }
+
+    /* MODALES POPUP */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center; align-items: center;
+      z-index: 2000;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+      width: 90%; max-width: 540px; max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .event-modal-content {
+      background-color: var(--card-bg);
+      border: 2px solid var(--timeline-yellow);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      width: 90%; max-width: 480px;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 1.25rem; text-align: center;
+    }
+
+    .large-emoji { font-size: 3.5rem; line-height: 1; }
+    .emoji-message { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+
+    .popup-check-container {
+      display: flex; align-items: center; gap: 0.6rem;
+      background: rgba(255, 255, 255, 0.05); padding: 0.6rem 1rem;
+      border-radius: 8px; border: 1px solid var(--border); cursor: pointer; width: 100%; justify-content: center;
+    }
+
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; width: 100%;
+    }
+
+    .modal-header h3 { font-size: 1.1rem; font-weight: 800; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.6rem; cursor: pointer; }
+
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.85rem; }
+    .form-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    
+    .form-control { 
+      width: 100%; 
+      padding: 0.65rem; 
+      background: #ffffff !important; 
+      border: 1px solid var(--border); 
+      border-radius: 8px; 
+      color: #0f172a !important; 
+      font-weight: 600;
+      outline: none; 
+    }
+    
+    .form-control option {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    /* FOOTER COPYRIGHT FIXÉ EN BAS AU CENTRE */
+    #fixedFooter {
+      position: fixed;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* BOUTONS MODALE CREWING / CATERING */
+    .btn-msg-choice {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-msg-choice:hover {
+      background: var(--accent);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INPUTS MASQUÉS POUR IMPORTER LES FICHIERS PDF -->
+  <input type="file" id="mtoFileInput" accept=".pdf,application/pdf" style="display: none;" onchange="readPdfMtoFile(this)">
+  <input type="file" id="notamAdFileInput" accept=".pdf,application/pdf" style="display: none;" onchange="readPdfNotamAdFile(this)">
+
+  <!-- MENU RÉTRACTABLE LATÉRAL GAUCHE -->
+  <div id="sidebarLeftDock">
+    <a href="https://aviation-pro.meteo.fr/login.php" target="_blank" class="dock-btn" title="AEROWEB">
+      <span class="dock-icon">☁️</span>
+      <span class="dock-label">AEROWEB ↗</span>
+    </a>
+    <a href="https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/notamsearchaero.html" target="_blank" class="dock-btn" title="NOTAMs">
+      <span class="dock-icon">📓</span>
+      <span class="dock-label">NOTAMs ↗</span>
+    </a>
+    <a href="https://cy.myhandlingsoftware.com" target="_blank" class="dock-btn" title="MYHANDLING">
+      <span class="dock-icon">🗼</span>
+      <span class="dock-label">MYHANDLING ↗</span>
+    </a>
+    <a href="https://skyvector.com" target="_blank" class="dock-btn" title="SKYVECTOR">
+      <span class="dock-icon">🗺️</span>
+      <span class="dock-label">SKYVECTOR ↗</span>
+    </a>
+    <a href="https://www.flightradar24.com" target="_blank" class="dock-btn" title="FLIGHTRADAR24">
+      <span class="dock-icon">📡</span>
+      <span class="dock-label">FLIGHTRADAR24 ↗</span>
+    </a>
+    <a href="https://b2c.nm.eurocontrol.int/auth/html/Pages?TAM_OP=token_login&USERNAME=unauthenticated&ERROR_CODE=0x00000000&URL=https%3A%2F%2Fb2c.nm.eurocontrol.int%2Fcore" target="_blank" class="dock-btn" title="EUROCONTROL">
+      <span class="dock-icon">✅</span>
+      <span class="dock-label">EUROCONTROL ↗</span>
+    </a>
+  </div>
+
+  <!-- CADRE FIXE INFOS LOCALES EN HAUT À GAUCHE -->
+  <div id="infoWidget">
+    <div class="widget-title">INFOS LOCALES</div>
+    <div class="info-line"><span class="info-label">Date :</span><span class="info-value" id="currentDate">--</span></div>
+    <div class="info-line"><span class="info-label">UTC :</span><span class="info-value" id="utcTime">--</span></div>
+    <div class="info-line"><span class="info-label">Toulouse :</span><span class="info-value" id="toulouseTemp">--</span></div>
+    <div class="info-line" style="margin-top: 0.1rem;"><span class="info-label">Piste :</span><span class="runway-value" id="runwayInUse">--</span></div>
+    <div class="info-line" style="margin-top: 0.3rem;">
+      <select id="planeSelect" class="plane-select-control" onchange="changePlaneIcon(this.value)"></select>
+    </div>
+  </div>
+
+  <!-- CADRE FIXE VOYANT ÉTAT LFBO SOUS INFOS LOCALES -->
+  <div id="notamStatusWidget">
+    <div class="widget-title">ÉTAT LFBO</div>
+    <div class="notam-light-container">
+      <div id="notamLed" class="status-led"></div>
+      <span id="notamSummaryText" class="notam-text-summary" style="color: var(--text-muted);">Attente NOTAM AD.pdf...</span>
+    </div>
+    <button class="btn-notam-import" onclick="triggerNotamAdFileInput()">[ 📄 IMPORTER NOTAM AD.pdf ]</button>
+  </div>
+
+  <!-- BOUTON D'URGENCE ERP FIXE EN BAS À GAUCHE -->
+  <button class="btn-emergency" onclick="openLink('https://drive.google.com/file/d/14lN2SK1drk9OYYHLV0svJWoznuLazy2Q/view?usp=drive_link')">
+    🚨 EMERGENCY ERP ↗
+  </button>
+
+  <!-- COPYRIGHT FIXE EN BAS AU CENTRE -->
+  <div id="fixedFooter">
+    © THIBAULT JABIOL // AKKODIS
+  </div>
+
+  <!-- CADRE FIXE TÂCHES / NOTES EN BAS À DROITE -->
+  <div id="tasksWidget">
+    <div class="tasks-header">
+      <div class="tasks-header-left" onclick="toggleTasksWidget()">
+        <button class="btn-toggle-widget" id="btnToggleTasksWidget" title="Réduire/Agrandir le bloc">▼</button>
+        <span class="tasks-title">📝 Tâches</span>
+      </div>
+      <button class="btn-add-task" onclick="addNewTask()">+ Nouvelle tâche</button>
+    </div>
+    <button class="btn-perm-notif" onclick="requestNotificationPermission()">🔔 Activer/Tester alertes PC</button>
+    <div id="tasksList"></div>
+  </div>
+
+  <!-- TIMELINE FIXE EN HAUT CENTRÉE -->
+  <div id="timelineWrapper">
+    <div id="timelineTrackTop">
+      <div id="nowIndicator" title="Heure actuelle">
+        <span id="nowIndicatorEmoji">✈️</span>
+        <img id="nowIndicatorImg" src="" alt="avion" style="display: none;">
+      </div>
+    </div>
+  </div>
+
+  <!-- BOUTONS ACTIONS VERTS FIXES EN HAUT À DROITE -->
+  <div id="timelineRightActions">
+    <button class="btn-green-action" onclick="openCustomMsg('weekend')">📅 DEMANDE WEEKEND</button>
+    <button class="btn-green-action" onclick="openCustomMsg('istres')">✈️ DEMANDE ISTRES</button>
+  </div>
+
+  <header>
+    <div class="title-wrapper">
+      <h1>FRONTOOL</h1>
+      <div class="title-img-container">
+        <img src="file://sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/A350TITRE.png" alt="A350" class="title-custom-img">
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-grid">
+    <!-- COLONNE 1 (GAUCHE) : ACCÈS RAPIDES GAUCHE & DEMANDE D'ESSAI -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      <section class="card">
+        <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">↗️ ACCÈS RAPIDES</h2>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.2rem;">Clique pour ouvrir directement l'outil :</p>
+        <div class="link-buttons">
+          <button class="action-btn" onclick="openLink('https://docs.google.com/spreadsheets/d/1JWDxB65LkQgxLlyTwPp-HSYGNF4q_cnsfBC_O_BU6KI/edit?usp=drive_link')">
+            <span>⚙️ GENERER FPL CAG/MIXTE</span>
+          </button>
+          <button class="action-btn" onclick="openLink('https://eu.appsheet.com/start/7336db93-e6a5-496b-bd0b-d06b81088a61#onboarding=true&view=CATEGORIES+gallery&vss=H4sIAAAAAAAAA63PQQvCIBgG4L8S39lf4C1ixIgK2uiSHWx-C8npUFcN8b-nsejQrTr6frwPrwGuEm-V580F6CG8XyscgUJgUI89MqAMFkZ7axQDwmDDuymc18VyuyuLanbmSqEdGUSIR_KSPDqg4VuI_msRASlQe9lKtFnNRtImIZ1zPwcfbYgEusHzk8Lnd1I7xpS1phkcin2a99MsV-ri3nMt1kYkvOXKYXwAksUIM5cBAAA%3D%3FnewUser%3Dtrue')">
+            <span>📱 APPSHEET</span>
+          </button>
+          <button class="action-btn" onclick="openLink('file://sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/KARTAJOUR/KARTAJOUR.html')">
+            <span>🗺️ KARTAJOUR</span>
+          </button>
+          <button class="action-btn" onclick="openLink('ms-outlook:')">
+            <span>✉️ BOITE MAIL</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION FAIRE UNE DEMANDE D'ESSAI -->
+      <section class="card card-compact">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.35rem;">🛫 Faire une demande d'essai</h2>
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 0.85rem;">Clique pour ouvrir le formulaire :</p>
+        <button class="action-btn action-btn-compact" onclick="openModal()">
+          <span>🛫 CRÉER UNE DEMANDE D'ESSAI</span>
+        </button>
+      </section>
+    </div>
+
+    <!-- COLONNE 2 (CENTRE) : METEO -->
+    <section class="card">
+      <h2 style="font-size: 1.3rem; margin-bottom: 0.85rem;">☀️ METEO</h2>
+
+      <div class="mcdu-bezel">
+        <div class="mcdu-controls">
+          <button type="button" id="btnIcaoLFBO" class="btn-icao-toggle active" onclick="setMcduIcao('LFBO')">LFBO</button>
+          <button type="button" id="btnIcaoLFBT" class="btn-icao-toggle" onclick="setMcduIcao('LFBT')">LFBT</button>
+        </div>
+
+        <div class="mcdu-header">
+          <span id="mcduIcaoTitle">LFBO - MÉTÉO</span>
+          <span id="mcduUtcTime">--:--Z</span>
+        </div>
+
+        <!-- SECTION METAR -->
+        <div class="mcdu-section-title">METAR :</div>
+        <div class="mcdu-text-block" id="mcduMetarDisplay">
+          CHARGEMENT DU METAR...
+        </div>
+
+        <!-- SECTION TAF (EXTRAIT DU PDF MTO) -->
+        <div class="mcdu-section-title">TAF :</div>
+        <div class="mcdu-text-block" id="mcduTafDisplay">
+          CLIQUEZ SUR [ 📄 IMPORTER MTO.pdf ] ET SÉLECTIONNEZ LE FICHIER MTO DU RÉSEAU.
+        </div>
+
+        <div class="mcdu-actions">
+          <button class="btn-mcdu" onclick="triggerMtoFileInput()">[ 📄 IMPORTER MTO.pdf ]</button>
+          <button class="btn-mcdu" onclick="openNotamify()">[ NOTAMIFY ↗ ]</button>
+          <button class="btn-mcdu" onclick="fetchMcduWeather()">[ REFRESH ]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLONNE 3 (DROITE) : SECTION AIRBUS (NAVBLUE, DRIVE) -->
+    <section class="card">
+      <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">✈️ AIRBUS</h2>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.2rem;">Clique pour ouvrir directement l'outil :</p>
+      <div class="link-buttons">
+        <button class="action-btn" onclick="openLink('https://aib.nfp.vmc.navblue.cloud/')">
+          <span>🌐 NAVBLUE</span>
+        </button>
+        <button class="action-btn" onclick="openLink('https://drive.google.com/drive/shared-drives')">
+          <span>📁 DRIVE</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODALE FORMULAIRE DEMANDE D'ESSAI -->
+  <div class="modal-overlay" id="essaiModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Demande d'essai de Vol</h3>
+        <button class="close-btn" onclick="closeModal('essaiModal')">&times;</button>
+      </div>
+
+      <form id="essaiForm" onsubmit="genererMail(event)">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="fieldTerrain">TERRAIN</label>
+            <select id="fieldTerrain" class="form-control">
+              <option value="LEZL">LEZL</option>
+              <option value="LFBD">LFBD</option>
+              <option value="LFBL">LFBL</option>
+              <option value="LFBP">LFBP</option>
+              <option value="LFBT">LFBT</option>
+              <option value="LFKJ">LFKJ</option>
+              <option value="LFLC">LFLC</option>
+              <option value="LFLL">LFLL</option>
+              <option value="LFLX" selected>LFLX</option>
+              <option value="LFML">LFML</option>
+              <option value="LFMP">LFMP</option>
+              <option value="LFOK">LFOK</option>
+              <option value="LFRB">LFRB</option>
+              <option value="LFRS">LFRS</option>
+              <option value="LFRZ">LFRZ</option>
+              <option value="LFSB">LFSB</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="fieldDate">DATE DU VOL</label>
+            <input type="date" id="fieldDate" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="fieldAvion">TYPE AVION</label>
+            <input type="text" id="fieldAvion" class="form-control" placeholder="ex: A320">
+          </div>
+
+          <div class="form-group">
+            <label for="fieldImmat">IMMATRICULATION</label>
+            <input type="text" id="fieldImmat" class="form-control" placeholder="ex: F-WXXA">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="fieldIndicatif">INDICATIF DE VOL</label>
+            <input type="text" id="fieldIndicatif" class="form-control" placeholder="ex: AIB123">
+          </div>
+
+          <div class="form-group">
+            <label for="fieldEta">ETA UTC</label>
+            <input type="text" id="fieldEta" class="form-control" placeholder="ex: 14:30Z">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="fieldProvenance">PROVENANCE</label>
+            <input type="text" id="fieldProvenance" class="form-control" placeholder="ex: LFBO">
+          </div>
+
+          <div class="form-group">
+            <label for="fieldDuree">DURÉE</label>
+            <input type="text" id="fieldDuree" class="form-control" placeholder="ex: 02h15">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fieldDetails">DÉTAILS ESSAIS</label>
+          <input type="text" id="fieldDetails" class="form-control" placeholder="ex: Touch & Go, Approches aux instruments...">
+        </div>
+
+        <div class="section-subtitle">BESOINS PARTICULIERS</div>
+
+        <div class="form-group">
+          <label for="fieldBesoin1">Besoin N°1</label>
+          <input type="text" id="fieldBesoin1" class="form-control" placeholder="ex: Assistance GPU">
+        </div>
+
+        <div class="form-group">
+          <label for="fieldBesoin2">Besoin N°2</label>
+          <input type="text" id="fieldBesoin2" class="form-control" placeholder="ex: Plein Kérosène">
+        </div>
+
+        <div class="form-group">
+          <label for="fieldBesoin3">Besoin N°3</label>
+          <input type="text" id="fieldBesoin3" class="form-control" placeholder="ex: Parking spécifique">
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-reset" onclick="resetForm()">🔄 Remise à zéro</button>
+          <button type="submit" class="btn-submit" style="flex: 2;">✈️ Copier & Ouvrir Outlook</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE SÉLECTION DU MESSAGE CREWING / CATERING -->
+  <div class="modal-overlay" id="crewingCateringModal">
+    <div class="modal-content" style="max-width: 420px; text-align: center;">
+      <div class="modal-header">
+        <h3 style="color: var(--timeline-yellow);">👩‍✈️ CREWING / CATERING 🧑‍🍳</h3>
+        <button class="close-btn" onclick="closeModal('crewingCateringModal')">&times;</button>
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 1rem 0;">Choisissez le modèle de message à télécharger :</p>
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <button class="btn-msg-choice" onclick="triggerMsgDownload('//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/CREWING.msg'); closeModal('crewingCateringModal');">
+          <span>👨‍✈️ Télécharger CREWING.msg</span>
+          <span>⬇️</span>
+        </button>
+        <button class="btn-msg-choice" onclick="triggerMsgDownload('//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/CATERING.msg'); closeModal('crewingCateringModal');">
+          <span>🍽️ Télécharger CATERING.msg</span>
+          <span>⬇️</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP RAPPEL & ÉVÉNEMENT TIMELINE -->
+  <div class="modal-overlay" id="eventModal">
+    <div class="event-modal-content">
+      <div class="modal-header">
+        <h3 id="eventModalTitle" style="color: var(--timeline-yellow);">--</h3>
+        <button class="close-btn" onclick="validatePopupCheck()">&times;</button>
+      </div>
+
+      <div class="large-emoji" id="eventModalEmoji">📋</div>
+      <div class="emoji-message" id="eventModalMessage">Message</div>
+
+      <label class="popup-check-container" id="popupCheckLabel">
+        <input type="checkbox" id="popupCheckInput">
+        <span>MARQUER COMME EFFECTUÉ (CHECK)</span>
+      </label>
+
+      <button class="btn-submit" onclick="validatePopupCheck()">OK, C'EST NOTÉ !</button>
+    </div>
+  </div>
+
+  <script>
+    // URL DE VOTRE API GOOGLE APPS SCRIPT
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/a/macros/airbus.com/s/AKfycbx2JfKzGiZu8BXWmKxOwfDrFbd2Yi9_jICm1Nb7aynwqWuo3SiizRfa6Fj-bNC5i3kJww/exec";
+
+    const START_HOUR = 7;
+    const END_HOUR = 20;
+    let currentMcduIcao = 'LFBO';
+    let parsedTafData = { LFBO: "", LFBT: "" };
+
+    // Initialisation Worker PDF.js
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    }
+
+    // --- LISTE DES AVIONS À JOUR ---
+    const planeOptions = [
+      { id: "emoji", label: "✈️ Emoji par défaut", type: "emoji", rotate: 45, size: 28 },
+      { id: "a380", label: "A380", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/A380.png", rotate: 90, size: 100 },
+      { id: "a340", label: "A340", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/A340.png", rotate: 90, size: 100 },
+      { id: "a350", label: "A350", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/A350.png", rotate: 90, size: 120 },
+      { id: "g6000", label: "G6000", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/G6000.png", rotate: 90, size: 70 },
+      { id: "B747", label: "B747", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/B747.png", rotate: 90, size: 100 },
+      { id: "B52", label: "B52", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/B52.png", rotate: 90, size: 70 },
+      { id: "A320", label: "A320", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/A320.png", rotate: 90, size: 100 },
+      { id: "CONCORDE", label: "CONCORDE", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/CONCORDE.png", rotate: 90, size: 100 },
+      { id: "CARAVELLE", label: "CARAVELLE", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/CARAVELLE.png", rotate: 90, size: 75 },
+      { id: "BLERIOT", label: "BLERIOT", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/BLERIOT.png", rotate: 90, size: 70 },
+      { id: "DR400", label: "DR400", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/DR400.png", rotate: 90, size: 70 },
+      { id: "L1049", label: "L1049", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/L1049.png", rotate: 90, size: 70 },
+      { id: "CRICRI", label: "CRICRI", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/CRICRI.png", rotate: 90, size: 90 },
+      { id: "MONTGOLFIERE", label: "MONTGOLFIERE", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/MONTGOLFIERE.png", rotate: 0, size: 70 },
+      { id: "SHUTTLE", label: "SHUTTLE", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/SHUTTLE.png", rotate: 90, size: 70 },
+      { id: "MD80", label: "MD80", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/MD80.png", rotate: 90, size: 80 },
+      { id: "BREGUET", label: "BREGUET", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/BREGUET.png", rotate: 90, size: 80 },
+      { id: "SPIRIT", label: "SPIRIT", type: "png", src: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/Images/SPIRIT.png", rotate: 50, size: 80 }
+    ];
+
+    // --- EVENEMENTS TIMELINE SANS MENTION D'HEURE SUR STAT CER ET SANS LIEN SUR CONVOK ---
+    const events = [
+      { id: "ev1", time: "09:00", label: "PROFILE REQUEST 09:00 LT", position: "bottom", checked: false, triggered: false, emoji: "📞", msg: "ALLO LES FTE ? TUFEKOI 2MAIN ?", msgFile: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/PROFILE.msg" },
+      { id: "ev2", time: "12:00", label: "PRE PREVI DIV 12:00 LT", position: "bottom", checked: false, triggered: false, emoji: "📞", msg: "ENVOYER PRE PREVI DIV", msgFile: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/PREPREVI.msg" },
+      { id: "ev3", time: "16:00", label: "PREVI DIV 16:00 LT", position: "bottom", checked: false, triggered: false, emoji: "📞✅", msg: "ENVOYER PREVI DIV", msgFile: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/PREVI.msg" },
+      { id: "ev6", time: "17:30", label: "STAT CER", position: "top", checked: false, triggered: false, emoji: "📊", msg: "OUVRIR DOCUMENT STAT CER", isCyan: true, url: "https://docs.google.com/spreadsheets/d/1R_jh6r6L2-iGw-gnTgf-m4ngsBq6-LQ8wp2e4OmUxE8/edit?usp=drive_link" },
+      { id: "ev7", time: "18:30", label: "CONVOK 18:30 LT", position: "top", checked: false, triggered: false, emoji: "✉️", msg: "CONVOK À FAIRE", noAction: true },
+      { id: "ev4_5", time: "19:00", label: "CREWING / CATERING 19:00 LT", position: "bottom", checked: false, triggered: false, emoji: "👩‍✈️🍽️", msg: "ENVOYER CREWING ET CATERING", isGroup: true }
+    ];
+
+    const customMsgFiles = {
+      weekend: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/WEEKEND.msg",
+      istres: "//sfs.corp/Projects/ENGINEERING/EVT-EVX_FLIGHT_TEST/OPS/OPS_DISPATCH/REMOTE_FRONT_OFFICE/AKKODIS/FRONTOOL/MODELE MSG/ISTRES.msg"
+    };
+
+    let currentEventInPopup = null;
+    let userTasks = [];
+
+    // --- GESTION SELECTION ICAO METEO (LFBO / LFBT) ---
+    function setMcduIcao(icao) {
+      currentMcduIcao = icao;
+      document.getElementById('btnIcaoLFBO').classList.toggle('active', icao === 'LFBO');
+      document.getElementById('btnIcaoLFBT').classList.toggle('active', icao === 'LFBT');
+      fetchMcduWeather();
+      updateTafDisplay();
+    }
+
+    function openNotamify() {
+      const icao = currentMcduIcao || 'LFBO';
+      window.open(`https://notamify.com/airport/${icao}`, '_blank');
+    }
+
+    // --- LECTURE DU FICHIER PDF MTO ET EXTRACTION SANS LA MENTION "LONG RANGE TAF" ---
+    function triggerMtoFileInput() {
+      document.getElementById('mtoFileInput').click();
+    }
+
+    async function readPdfMtoFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const tafEl = document.getElementById('mcduTafDisplay');
+      tafEl.textContent = "EXTRACTION EN COURS DEPUIS LE PDF MTO...";
+
+      try {
+        const fileArrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: fileArrayBuffer }).promise;
+        
+        let fullText = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(" ");
+          fullText += pageText + "\n";
+        }
+
+        const cleanText = fullText.replace(/[ \t]+/g, ' ');
+
+        function extractCleanTafBody(icao, srcText) {
+          const regex = new RegExp(icao + '[\\s\\S]*?((?:LONG\\s+RANGE\\s+TAF|TAF)[\\s\\S]*?)(?==|METAR|LONG\\s+RANGE\\s+TAF|TAF\\s+[A-Z]{4}|$)', 'i');
+          const match = srcText.match(regex);
+          if (match && match[1]) {
+            let res = match[1].trim();
+            res = res.replace(/^LONG\s+RANGE\s+TAF\s*/i, '').trim();
+            if (!res.endsWith('=')) res += '=';
+            return res;
+          }
+          return null;
+        }
+
+        const lfboResult = extractCleanTafBody("LFBO", cleanText);
+        const lfbtResult = extractCleanTafBody("LFBT", cleanText);
+
+        parsedTafData.LFBO = lfboResult || "TAF LFBO NON TROUVÉ DANS CE PDF.";
+        parsedTafData.LFBT = lfbtResult || "TAF LFBT NON TROUVÉ DANS CE PDF.";
+
+        updateTafDisplay();
+      } catch (err) {
+        console.error("Erreur lecture PDF :", err);
+        tafEl.textContent = "ERREUR LORS DU TRAITEMENT DU PDF MTO.";
+      }
+    }
+
+    function updateTafDisplay() {
+      const tafEl = document.getElementById('mcduTafDisplay');
+      const icao = currentMcduIcao || 'LFBO';
+      
+      if (parsedTafData[icao]) {
+        tafEl.textContent = parsedTafData[icao];
+      } else {
+        tafEl.textContent = "CLIQUEZ SUR [ 📄 IMPORTER MTO.pdf ] ET SÉLECTIONNEZ LE FICHIER MTO DU RÉSEAU.";
+      }
+    }
+
+    // --- LECTURE DU NOTAM AD.pdf (PISTES ET ILS) ---
+    function triggerNotamAdFileInput() {
+      document.getElementById('notamAdFileInput').click();
+    }
+
+    async function readPdfNotamAdFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      const ledEl = document.getElementById('notamLed');
+      const summaryEl = document.getElementById('notamSummaryText');
+
+      ledEl.className = 'status-led';
+      summaryEl.textContent = 'Analyse du NOTAM AD.pdf...';
+      summaryEl.style.color = 'var(--text-muted)';
+
+      try {
+        const fileArrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: fileArrayBuffer }).promise;
+        
+        let rawFullText = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map(item => item.str).join(" ");
+          rawFullText += pageText + "\n";
+        }
+
+        const upperText = rawFullText.toUpperCase().replace(/\s+/g, ' ');
+
+        let rwyAlerts = [];
+        let ilsAlerts = [];
+
+        const runways = ['32L', '32R', '14L', '14R'];
+
+        // 1. ISOLER LE BLOC DE TEXTE ASSOCIÉ À L'ILS
+        let ilsBlock = "";
+        const ilsIndex = upperText.indexOf("ILS");
+        if (ilsIndex !== -1) {
+          const taxiwayIndex = upperText.indexOf("TAXIWAY", ilsIndex);
+          if (taxiwayIndex !== -1) {
+            ilsBlock = upperText.substring(ilsIndex, taxiwayIndex);
+          } else {
+            ilsBlock = upperText.substring(ilsIndex, ilsIndex + 600);
+          }
+        }
+
+        const restrictionKeywords = /(U\/S|INOP|DO NOT USE|FALSE INDICATIONS|UNAVBL|NOT AVBL)/i;
+
+        runways.forEach(rwy => {
+          if (ilsBlock.includes(rwy)) {
+            if (restrictionKeywords.test(ilsBlock)) {
+              ilsAlerts.push(`ILS ${rwy} U/S`);
+            }
+          }
+        });
+
+        // 2. ISOLER ET ANALYSER LA SECTION RUNWAY
+        let rwyBlock = "";
+        const rwyIndex = upperText.search(/RUNWAY|RWY/i);
+        if (rwyIndex !== -1) {
+          const ilsStartIdx = upperText.indexOf("ILS", rwyIndex);
+          if (ilsStartIdx !== -1) {
+            rwyBlock = upperText.substring(rwyIndex, ilsStartIdx);
+          } else {
+            rwyBlock = upperText.substring(rwyIndex, rwyIndex + 600);
+          }
+        }
+
+        const closureKeywords = /(CLSD|CLOSED|FERMEE|FERMEES|QMRLC)/i;
+        runways.forEach(rwy => {
+          if (rwyBlock.includes(rwy)) {
+            if (closureKeywords.test(rwyBlock)) {
+              rwyAlerts.push(`PISTE ${rwy} CLSD`);
+            }
+          }
+        });
+
+        let summaryHtml = [];
+
+        if (rwyAlerts.length > 0) {
+          summaryHtml.push(`<span style="color: #f87171;">🚨 ${rwyAlerts.join(' & ')}</span>`);
+        } else {
+          summaryHtml.push(`<span style="color: #4ade80;">🟢 PISTES LFBO OK</span>`);
+        }
+
+        if (ilsAlerts.length > 0) {
+          summaryHtml.push(`<span style="color: #f87171;">🚨 ${ilsAlerts.join(' & ')}</span>`);
+        } else {
+          summaryHtml.push(`<span style="color: #4ade80;">🟢 ILS LFBO OK</span>`);
+        }
+
+        const hasAnyAlert = (rwyAlerts.length > 0 || ilsAlerts.length > 0);
+
+        if (hasAnyAlert) {
+          ledEl.className = 'status-led red';
+        } else {
+          ledEl.className = 'status-led green';
+        }
+
+        summaryEl.innerHTML = summaryHtml.join('<br>');
+
+      } catch (err) {
+        console.error("Erreur lecture NOTAM AD.pdf :", err);
+        ledEl.className = 'status-led orange';
+        summaryEl.textContent = 'ERREUR LECTURE PDF NOTAM AD';
+        summaryEl.style.color = '#f59e0b';
+      }
+    }
+
+    // --- REQUÊTES METAR MULTI-SOURCES ---
+    async function fetchMcduWeather() {
+      const icao = currentMcduIcao || 'LFBO';
+      const metarEl = document.getElementById('mcduMetarDisplay');
+      const titleEl = document.getElementById('mcduIcaoTitle');
+      const utcEl = document.getElementById('mcduUtcTime');
+
+      titleEl.textContent = `${icao} - MÉTÉO`;
+      const now = new Date();
+      utcEl.textContent = `${String(now.getUTCHours()).padStart(2,'0')}:${String(now.getUTCMinutes()).padStart(2,'0')}Z`;
+
+      metarEl.textContent = `REQ METAR ${icao}...`;
+
+      const fetchWithTimeout = async (url, options = {}, timeout = 4000) => {
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeout);
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
+      };
+
+      let metarLoaded = false;
+      const metarSources = [
+        `https://aviationweather.gov/api/data/metar?ids=${icao}&format=raw`,
+        `https://metar.vatsim.net/${icao}`,
+        `https://tgftp.nws.noaa.gov/data/observations/metar/stations/${icao}.TXT`
+      ];
+
+      for (const src of metarSources) {
+        try {
+          const res = await fetchWithTimeout(src);
+          if (res.ok) {
+            const text = await res.text();
+            if (text && text.trim().length > 0) {
+              metarEl.textContent = text.trim();
+              metarLoaded = true;
+              break;
+            }
+          }
+        } catch(e) {}
+      }
+
+      if (!metarLoaded) {
+        metarEl.textContent = `${icao} METAR : SERVEUR INDISPONIBLE / PROXY`;
+      }
+    }
+
+    // --- HELPER D'OUVERTURE DE LIEN SÉCURISÉ ---
+    function openLink(url) {
+      if (!url) return;
+      if (url.startsWith('mailto:') || url.startsWith('outlook:') || url.startsWith('ms-outlook:')) {
+        window.location.href = url;
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+
+    // --- TIMELINE CALCULATIONS ---
+    function timeToPercentage(hours, minutes) {
+      const totalMinutesStart = START_HOUR * 60;
+      const totalMinutesEnd = END_HOUR * 60;
+      const totalMinutesCurrent = hours * 60 + minutes;
+      return ((totalMinutesCurrent - totalMinutesStart) / (totalMinutesEnd - totalMinutesStart)) * 100;
+    }
+
+    function timeStrToPercentage(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return timeToPercentage(h, m);
+    }
+
+    function renderTimeline() {
+      const track = document.getElementById('timelineTrackTop');
+      const existingMarkers = track.querySelectorAll('.timeline-marker-top');
+      existingMarkers.forEach(m => m.remove());
+
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      events.sort((a, b) => a.time.localeCompare(b.time));
+
+      events.forEach(ev => {
+        const pct = Math.max(0, Math.min(100, timeStrToPercentage(ev.time)));
+        const marker = document.createElement('div');
+        marker.className = 'timeline-marker-top';
+        marker.style.left = `${pct}%`;
+        
+        const posClass = ev.position === "top" ? "label-top" : "label-bottom";
+        const colorClass = ev.isCyan ? "stat-cer-marker" : "";
+
+        const [evH, evM] = ev.time.split(':').map(Number);
+        const evMinutes = evH * 60 + evM;
+
+        const isReached = nowMinutes >= evMinutes;
+
+        if (isReached && !ev.triggered) {
+          ev.triggered = true;
+          triggerEventPopup(ev);
+        }
+
+        let statusClass = "";
+        let checkSymbol = "☐";
+
+        if (ev.checked) {
+          statusClass = "checked";
+          checkSymbol = "☑";
+        } else if (isReached) {
+          statusClass = "active-reached";
+        }
+
+        marker.innerHTML = `
+          <span class="label-fixed ${posClass} ${colorClass} ${statusClass}">
+            <span class="check-box-icon" onclick="toggleEventCheck('${ev.id}', event)">${checkSymbol}</span>
+            <span class="label-text-clickable" onclick="openEventEmail('${ev.id}', event)">
+              ${ev.label}
+            </span>
+          </span>`;
+        track.appendChild(marker);
+      });
+
+      updateNowIndicator();
+    }
+
+    function updateNowIndicator() {
+      const now = new Date();
+      const pct = timeToPercentage(now.getHours(), now.getMinutes());
+      const indicator = document.getElementById('nowIndicator');
+
+      if (pct >= 0 && pct <= 100) {
+        indicator.style.display = 'block';
+        indicator.style.left = `${pct}%`;
+      } else {
+        indicator.style.display = 'none';
+      }
+    }
+
+    function toggleEventCheck(eventId, e) {
+      if (e) e.stopPropagation();
+      const ev = events.find(item => item.id === eventId);
+      if (ev) {
+        ev.checked = !ev.checked;
+        renderTimeline();
+      }
+    }
+
+    function triggerEventPopup(ev) {
+      currentEventInPopup = ev;
+      document.getElementById('eventModalTitle').textContent = `⏰ HEURE DU ${ev.label}`;
+      document.getElementById('eventModalEmoji').textContent = ev.emoji;
+      document.getElementById('eventModalMessage').textContent = ev.msg;
+      document.getElementById('popupCheckInput').checked = ev.checked;
+      document.getElementById('popupCheckLabel').style.display = 'flex';
+      document.getElementById('eventModal').style.display = 'flex';
+    }
+
+    function validatePopupCheck() {
+      if (currentEventInPopup) {
+        const isChecked = document.getElementById('popupCheckInput').checked;
+        currentEventInPopup.checked = isChecked;
+        renderTimeline();
+      }
+      document.getElementById('eventModal').style.display = 'none';
+      currentEventInPopup = null;
+    }
+
+    function openEventEmail(eventId, e) {
+      if (e) e.stopPropagation();
+      const ev = events.find(item => item.id === eventId);
+      if (ev) {
+        if (ev.noAction) {
+          ev.checked = !ev.checked;
+          renderTimeline();
+        } else if (ev.isGroup) {
+          document.getElementById('crewingCateringModal').style.display = 'flex';
+        } else if (ev.url) {
+          openLink(ev.url);
+        } else if (ev.msgFile) {
+          triggerMsgDownload(ev.msgFile);
+        }
+      }
+    }
+
+    function openCustomMsg(type) {
+      if (customMsgFiles[type]) {
+        triggerMsgDownload(customMsgFiles[type]);
+      }
+    }
+
+    function triggerMsgDownload(msgFilePath) {
+      if (!msgFilePath) return;
+      let cleanPath = msgFilePath.replace(/\\/g, '/');
+      if (cleanPath.startsWith('//')) cleanPath = 'file:' + cleanPath;
+      const fileName = msgFilePath.split('/').pop();
+      const a = document.createElement('a');
+      a.href = cleanPath;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // --- CHANGER L'ICÔNE DE L'AVION ---
+    function initPlaneSelector() {
+      const select = document.getElementById('planeSelect');
+      select.innerHTML = '';
+      planeOptions.forEach(opt => {
+        const option = document.createElement('option');
+        option.value = opt.id;
+        option.textContent = opt.label;
+        select.appendChild(option);
+      });
+
+      const savedPlane = localStorage.getItem('frontool_selected_plane') || planeOptions[0].id;
+      select.value = savedPlane;
+      changePlaneIcon(savedPlane);
+    }
+
+    function changePlaneIcon(planeId) {
+      const option = planeOptions.find(opt => opt.id === planeId) || planeOptions[0];
+      const emojiEl = document.getElementById('nowIndicatorEmoji');
+      const imgEl = document.getElementById('nowIndicatorImg');
+      
+      const rotationDeg = option.rotate !== undefined ? option.rotate : 90;
+      const sizePx = option.size !== undefined ? option.size : 40;
+
+      if (option.type === "png" && option.src) {
+        let cleanSrc = option.src.replace(/\\/g, '/');
+        if (cleanSrc.startsWith('//')) cleanSrc = 'file:' + cleanSrc;
+
+        imgEl.src = cleanSrc;
+        imgEl.style.width = sizePx + "px";
+        imgEl.style.height = sizePx + "px";
+        imgEl.style.transform = `rotate(${rotationDeg}deg)`;
+        imgEl.style.display = "block";
+        emojiEl.style.display = "none";
+
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          emojiEl.style.display = "inline-block";
+          emojiEl.style.fontSize = (sizePx * 0.7) + "px";
+          emojiEl.style.transform = `rotate(${rotationDeg}deg)`;
+        };
+      } else {
+        imgEl.style.display = "none";
+        emojiEl.style.display = "inline-block";
+        emojiEl.style.fontSize = (sizePx * 0.7) + "px";
+        emojiEl.style.transform = `rotate(${rotationDeg}deg)`;
+      }
+
+      localStorage.setItem('frontool_selected_plane', planeId);
+    }
+
+    // --- FORMULAIRE DEMANDE D'ESSAI ---
+    function openModal() {
+      document.getElementById('essaiModal').style.display = 'flex';
+      if (!document.getElementById('fieldDate').value) {
+        document.getElementById('fieldDate').valueAsDate = new Date();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    function resetForm() {
+      document.getElementById('essaiForm').reset();
+      document.getElementById('fieldDate').valueAsDate = new Date();
+    }
+
+    // HELPER FORMATTAGE DATE EN FORMAT AERONAUTIQUE (ex: 03AUG26)
+    function formatAeroDate(dateString) {
+      if (!dateString) return "";
+      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const parts = dateString.split('-'); // AAAA-MM-JJ
+      if (parts.length === 3) {
+        const year = parts[0].slice(-2); 
+        const monthIndex = parseInt(parts[1], 10) - 1; 
+        const day = parts[2].padStart(2, '0'); 
+        const monthStr = months[monthIndex] || "";
+        return `${day}${monthStr}${year}`;
+      }
+      return dateString;
+    }
+
+    async function genererMail(event) {
+      event.preventDefault();
+
+      const terrain = document.getElementById('fieldTerrain').value || "";
+      const rawDate = document.getElementById('fieldDate').value || "";
+      
+      const dateVolAero = formatAeroDate(rawDate);
+
+      const typeAvion = document.getElementById('fieldAvion').value || "";
+      const immat = document.getElementById('fieldImmat').value || "";
+      const indicatif = document.getElementById('fieldIndicatif').value || "";
+      const etaUtc = document.getElementById('fieldEta').value || "";
+      const provenance = document.getElementById('fieldProvenance').value || "";
+      const duree = document.getElementById('fieldDuree').value || "";
+      const details = document.getElementById('fieldDetails').value || "";
+      
+      const besoin1 = document.getElementById('fieldBesoin1').value || "";
+      const besoin2 = document.getElementById('fieldBesoin2').value || "";
+      const besoin3 = document.getElementById('fieldBesoin3').value || "";
+
+      const emailsTerrains = {
+        "LEZL": "opssvq@aa-s.eu ; svq.operaciones.ceops@aena.es",
+        "LFBD": "sna-so-cdtg-bf@aviation-civile.gouv.fr ; crna-so-e-ct-suivi-salle@aviation-civile.gouv.fr ; xavier.brun@aviation-civile.gouv.fr ; philippe.verdes@aviation-civile.gouv.fr ; sna-so-fap-bf@aviation-civile.gouv.fr",
+        "LFBL": "Trafic@limoges.cci.fr ; sna-s-limoges-exploitation@aviation-civile.gouv.fr ; frederic.charrieau@aviation-civile.gouv.fr ; Didier.DOLOMIE@limoges.cci.fr ; franck.lebouvier@aviation-civile.gouv.fr",
+        "LFBP": "amelie.corbel@aviation-civile.gouv.fr ; sna-so-pyrenees-ctl-ld@aviation-civile.gouv.fr ; trafic@pau.aeroport.fr ; marc.barachet@aviation-civile.gouv.fr",
+        "LFBT": "sna-so-pyrenees-ctl-ld@aviation-civile.gouv.fr ; ops.tarbes-lourdes@aeroports-laregion.fr",
+        "LFKJ": "temps-reel.ajaccio@aviation-civile.gouv.fr ; fabien.blanchard@aviation-civile.gouv.fr ; dominique.legrand@aviation-civile.gouv.fr",
+        "LFLC": "yann.guillot@aviation-civile.gouv.fr ; operations@aeroport-clermont.fr ; r.tornes@aeroport-clermont.fr ; sna-ce-clermont-temps-reel@aviation-civile.gouv.fr",
+        "LFLL": "temps-reel.lyon@aviation-civile.gouv.fr ; operations.Lys@aviapartner.aero",
+        "LFLX": "ops@chateauroux-airport.com ; gerard.marie-luce.external@airbus.com ; arthur.boisselet.external@airbus.com ; felix.escande.external@airbus.com",
+        "LFML": "renaud.denis@aviation-civile.gouv.fr ; temps-reel.marseille@aviation-civile.gouv.fr",
+        "LFMP": "montpellier-subdivision-ctl@aviation-civile.gouv.fr ; MONTPELLIER-Sub-RadioCom@aviation-civile.gouv.fr ; operations.perpignan@aeroports-laregion.fr ; montpellier-sub-controle@aviation-civile.gouv.fr ; djamel.medroub@aviation-civile.gouv.fr ; sna-sse-montpellier-lfmp-encadrement@aviation-civile.gouv.fr",
+        "LFOK": "ops@parisvatry.com ; vatry.tour@aviation-civile.gouv.fr",
+        "LFRB": "sna-o-cca-lfrb-ld@aviation-civile.gouv.fr ; brest.tour@aviation-civile.gouv.fr ; pce@brest.aeroport.fr",
+        "LFRS": "sna-o-e-ct-ld@aviation-civile.gouv.fr",
+        "LFRZ": "sna-o-e-ct-ld@aviation-civile.gouv.fr ; coordosexploit@nantes.aeroport.fr",
+        "LFSB": "HErnewein@euroairport.com ; akuster@euroairport.com ; Tarmac@euroairport.com ; daudemar@euroairport.com ; bsl.services@swissport.com ; aecker@euroairport.com ; nluongo@euroairport.com ; bmouth@euroairport.com ; SSLIA.ChefsManoeuvre@euroairport.com ; adm@euroairport.com ; bale.atm-procedures@aviation-civile.gouv.fr"
+      };
+
+      const destinataire = emailsTerrains[terrain] || "contact@aeroport.fr";
+      const ccEmail = "evco.ops@airbus.com";
+      const sujet = `AIRBUS : Demande d'essai et information de vol - ${terrain} - ${dateVolAero}`;
+
+      let tableHtml = `<p>Bonjour,</p><p>Merci de bien vouloir trouver ci-dessous une demande d’essai en vol sur l’aéroport de <b>${terrain}</b> avec le programme suivant :</p>`;
+      tableHtml += `<table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; font-family: Arial, sans-serif; font-size: 14px; border: 1px solid #0f172a; width: 100%; max-width: 600px; margin: 15px 0;">`;
+      tableHtml += `<tr style="background-color: #1e293b; color: #ffffff;"><th style="text-align: left; padding: 10px; width: 40%;">CHAMP</th><th style="text-align: left; padding: 10px; width: 60%;">INFORMATION</th></tr>`;
+
+      const allRows = [
+        ["TERRAIN", terrain], ["DATE DU VOL", dateVolAero], ["TYPE AVION", typeAvion],
+        ["IMMATRICULATION", immat], ["INDICATIF DE VOL", indicatif], ["ETA UTC", etaUtc],
+        ["PROVENANCE", provenance], ["DURÉE", duree], ["DÉTAILS ESSAIS", details],
+        ["BESOIN PARTICULIER 1", besoin1], ["BESOIN PARTICULIER 2", besoin2], ["BESOIN PARTICULIER 3", besoin3]
+      ];
+
+      allRows.filter(([_, val]) => val.trim() !== "").forEach(([champ, val], idx) => {
+        const bg = idx % 2 === 0 ? "#f8fafc" : "#ffffff";
+        tableHtml += `<tr style="background-color: ${bg}; color: #0f172a;"><td style="padding: 8px; font-weight: bold; border: 1px solid #cbd5e1;">${champ}</td><td style="padding: 8px; border: 1px solid #cbd5e1;">${val}</td></tr>`;
+      });
+
+      tableHtml += `</table><p>Merci de bien vouloir nous confirmer par écrit votre accord.<br><br>Excellente journée.</p>`;
+
+      try {
+        const blobHtml = new Blob([tableHtml], { type: 'text/html' });
+        const blobText = new Blob([tableHtml.replace(/<[^>]*>/g, '')], { type: 'text/plain' });
+        const clipboardItem = new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText });
+        await navigator.clipboard.write([clipboardItem]);
+        alert("LE TABLEAU EST COPIÉ, VOUS POUVEZ LE COLLER DANS LE CORPS DU MAIL");
+      } catch (err) {
+        console.error("Erreur copie :", err);
+      }
+
+      window.location.href = `mailto:${encodeURIComponent(destinataire)}?cc=${encodeURIComponent(ccEmail)}&subject=${encodeURIComponent(sujet)}`;
+      closeModal('essaiModal');
+    }
+
+    // --- INFOS EN-TÊTE & MÉTÉO ---
+    function updateHeaderInfos() {
+      const now = new Date();
+      document.getElementById('currentDate').textContent = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+      document.getElementById('utcTime').textContent = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}:${String(now.getUTCSeconds()).padStart(2, '0')}`;
+    }
+
+    async function fetchToulouseData() {
+      try {
+        const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=43.6291&longitude=1.3638&current=temperature_2m,wind_direction_10m');
+        const data = await response.json();
+        document.getElementById('toulouseTemp').textContent = `${Math.round(data.current.temperature_2m)}°C`;
+        const windDeg = data.current.wind_direction_10m;
+        document.getElementById('runwayInUse').textContent = (windDeg >= 50 && windDeg <= 230) ? "14L / 14R" : "32L / 32R";
+      } catch (error) {
+        document.getElementById('toulouseTemp').textContent = "N/A";
+        document.getElementById('runwayInUse').textContent = "32L / 32R";
+      }
+    }
+
+    function getNextRoundedHourDateTimeLocal() {
+      const now = new Date();
+      now.setHours(now.getHours() + 1, 0, 0, 0); 
+      
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    function toggleTasksWidget() {
+      const widget = document.getElementById('tasksWidget');
+      const btn = document.getElementById('btnToggleTasksWidget');
+      widget.classList.toggle('minimized');
+      
+      const isMinimized = widget.classList.contains('minimized');
+      btn.textContent = isMinimized ? '▲' : '▼';
+      localStorage.setItem('frontool_tasks_minimized', isMinimized);
+    }
+
+    // --- FONCTIONS DE SYNCHRONISATION AVEC GOOGLE APPS SCRIPT ---
+    async function saveTasks() {
+      localStorage.setItem('frontool_user_tasks', JSON.stringify(userTasks));
+      
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("VOTRE_URL")) return;
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(userTasks)
+        });
+      } catch (err) {
+        console.error("Erreur de sauvegarde vers Google Sheets :", err);
+      }
+    }
+
+    async function loadTasksFromSheets() {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("VOTRE_URL")) return;
+
+      try {
+        const response = await fetch(GOOGLE_SCRIPT_URL);
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            userTasks = data;
+            renderTasks();
+          }
+        }
+      } catch (err) {
+        console.error("Erreur de chargement depuis Google Sheets :", err);
+      }
+    }
+
+    function initTasks() {
+      const saved = localStorage.getItem('frontool_user_tasks');
+      if (saved) {
+        try { userTasks = JSON.parse(saved); } catch (e) { userTasks = []; }
+      }
+      if (userTasks.length === 0) {
+        userTasks = [{ id: Date.now(), text: "", collapsed: false, hasReminder: false, reminderTime: "", triggered: false, isCompleted: false }];
+      }
+
+      const isMinimized = localStorage.getItem('frontool_tasks_minimized') === 'true';
+      if (isMinimized) {
+        document.getElementById('tasksWidget').classList.add('minimized');
+        document.getElementById('btnToggleTasksWidget').textContent = '▲';
+      }
+
+      renderTasks();
+
+      // Charger les données partagées et activer la boucle de mise à jour toutes les 4s
+      loadTasksFromSheets();
+      setInterval(() => {
+        loadTasksFromSheets();
+      }, 4000);
+    }
+
+    function addNewTask() {
+      const widget = document.getElementById('tasksWidget');
+      if (widget.classList.contains('minimized')) {
+        toggleTasksWidget();
+      }
+
+      userTasks.forEach(t => t.collapsed = true);
+      userTasks.unshift({ id: Date.now(), text: "", collapsed: false, hasReminder: false, reminderTime: "", triggered: false, isCompleted: false });
+      saveTasks();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById('tasksList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      userTasks.forEach((task, index) => {
+        const card = document.createElement('div');
+        card.className = `task-card ${task.collapsed ? 'collapsed' : ''} ${task.isCompleted ? 'completed' : ''}`;
+        
+        const reminderEmoji = task.hasReminder ? '⏱️ ' : '';
+        const rawTitle = task.text.trim().split('\n')[0] || `Tâche #${userTasks.length - index}`;
+        const displayTitle = `${reminderEmoji}${rawTitle}`;
+
+        card.innerHTML = `
+          <div class="task-card-header" onclick="toggleTaskCollapse(${task.id}, event)">
+            <span class="task-card-title">${displayTitle}</span>
+            <div class="task-card-actions">
+              <button class="btn-delete-task" onclick="deleteTask(${task.id}, event)">&times;</button>
+            </div>
+          </div>
+          <div class="task-card-body">
+            <textarea class="task-textarea" placeholder="Tape tes notes..." oninput="updateTaskText(${task.id}, this.value)">${task.text}</textarea>
+
+            <div class="task-options-container">
+              <label class="task-option-label">
+                <input type="checkbox" ${task.isCompleted ? 'checked' : ''} onchange="toggleTaskCompleted(${task.id}, this.checked)">
+                <span>✅ Tâche effectuée (CHECK)</span>
+              </label>
+
+              <label class="task-option-label">
+                <input type="checkbox" ${task.hasReminder ? 'checked' : ''} onchange="toggleTaskReminder(${task.id}, this.checked)">
+                <span>🔔 Programmer un rappel</span>
+              </label>
+
+              <input type="datetime-local" class="task-reminder-datetime" 
+                style="display: ${task.hasReminder ? 'block' : 'none'};" 
+                value="${task.reminderTime || ''}" 
+                onchange="updateTaskReminderTime(${task.id}, this.value)">
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function toggleTaskCollapse(id, e) {
+      if (e) e.stopPropagation();
+      const task = userTasks.find(t => t.id === id);
+      if (task) { task.collapsed = !task.collapsed; saveTasks(); renderTasks(); }
+    }
+
+    function deleteTask(id, e) {
+      if (e) e.stopPropagation();
+      userTasks = userTasks.filter(t => t.id !== id);
+      if (userTasks.length === 0) userTasks.push({ id: Date.now(), text: "", collapsed: false, hasReminder: false, reminderTime: "", triggered: false, isCompleted: false });
+      saveTasks();
+      renderTasks();
+    }
+
+    function updateTaskText(id, text) {
+      const task = userTasks.find(t => t.id === id);
+      if (task) { task.text = text; saveTasks(); }
+    }
+
+    function toggleTaskCompleted(id, checked) {
+      const task = userTasks.find(t => t.id === id);
+      if (task) {
+        task.isCompleted = checked;
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function toggleTaskReminder(id, checked) {
+      const task = userTasks.find(t => t.id === id);
+      if (task) {
+        task.hasReminder = checked;
+        if (checked && !task.reminderTime) {
+          task.reminderTime = getNextRoundedHourDateTimeLocal();
+        }
+        if(!checked) task.triggered = false;
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function updateTaskReminderTime(id, val) {
+      const task = userTasks.find(t => t.id === id);
+      if (task) {
+        task.reminderTime = val;
+        task.triggered = false;
+        saveTasks();
+      }
+    }
+
+    function checkTaskReminders() {
+      const now = new Date();
+      userTasks.forEach(task => {
+        if (task.hasReminder && task.reminderTime && !task.triggered && !task.isCompleted) {
+          const remDate = new Date(task.reminderTime);
+          if (now >= remDate) {
+            task.triggered = true;
+            saveTasks();
+            
+            const noteTitle = task.text.trim().split('\n')[0] || "Rappel Tâche";
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("⏰ RAPPEL FRONTOOL", { body: noteTitle });
+            }
+            alert(`⏰ RAPPEL TÂCHE :\n\n${task.text}`);
+          }
+        }
+      });
+    }
+
+    function requestNotificationPermission() {
+      if ("Notification" in window) {
+        Notification.requestPermission().then(p => {
+          if (p === "granted") new Notification("FRONTOOL", { body: "🔔 Notifications activées avec succès !" });
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPlaneSelector();
+      initTasks();
+
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      events.forEach(ev => {
+        const [evH, evM] = ev.time.split(':').map(Number);
+        if (nowMinutes >= (evH * 60 + evM)) ev.triggered = true;
+      });
+
+      renderTimeline();
+      updateHeaderInfos();
+      fetchToulouseData();
+      fetchMcduWeather();
+
+      setInterval(() => {
+        updateNowIndicator();
+        updateHeaderInfos();
+        renderTimeline();
+        checkTaskReminders();
+      }, 1000);
+
+      setInterval(() => {
+        fetchToulouseData();
+      }, 600000);
+    });
+  </script>
+</body>
+</html>
